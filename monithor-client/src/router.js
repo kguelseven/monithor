@@ -1,18 +1,15 @@
-import Vue from 'vue'
-import Router from 'vue-router'
-import Job from './components/Job'
-import Jobs from './components/Jobs'
-import Monitor from './components/Monitor'
+import { createRouter, createWebHashHistory } from 'vue-router'
+import Job from './components/Job.vue'
+import Jobs from './components/Jobs.vue'
+import Monitor from './components/Monitor.vue'
 
-Vue.use(Router)
-
-export default new Router({
-  mode: 'hash',
+export default createRouter({
+  history: createWebHashHistory(),
   linkActiveClass: 'active',
   routes: [
-    {name: 'new_job', path: '/jobrunner', component: Job},
-    {name: 'edit_job', path: '/jobrunner/:id', component: Job},
-    {name: 'jobs', path: '/jobs', component: Jobs},
-    {name: 'monitor', path: '/', component: Monitor}
+    { name: 'new_job', path: '/jobrunner', component: Job },
+    { name: 'edit_job', path: '/jobrunner/:id', component: Job },
+    { name: 'jobs', path: '/jobs', component: Jobs },
+    { name: 'monitor', path: '/', component: Monitor }
   ]
 })

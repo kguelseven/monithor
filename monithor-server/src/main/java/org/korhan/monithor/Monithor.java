@@ -1,9 +1,12 @@
 package org.korhan.monithor;
 
 import lombok.extern.slf4j.Slf4j;
-import org.apache.http.client.HttpClient;
-import org.apache.http.client.config.RequestConfig;
-import org.apache.http.impl.client.HttpClients;
+import org.apache.hc.client5.http.classic.HttpClient;
+import org.apache.hc.client5.http.config.ConnectionConfig;
+import org.apache.hc.client5.http.config.RequestConfig;
+import org.apache.hc.client5.http.impl.classic.HttpClients;
+import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManagerBuilder;
+import org.apache.hc.core5.util.Timeout;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Bean;
@@ -39,12 +42,19 @@ public class Monithor {
 
   @Bean
   public HttpClient httpClient() {
+    Timeout timeout = Timeout.ofMilliseconds(CONNECTION_TIMEOUT);
     RequestConfig requestConfig = RequestConfig.custom()
-      .setResponseTimeout(Timeout.ofMilliseconds(CONNECTION_TIMEOUT))
-      .setConnectTimeout(Timeout.ofMilliseconds(CONNECTION_TIMEOUT))
-      .setConnectionRequestTimeout(Timeout.ofMilliseconds(CONNECTION_TIMEOUT))
+      .setResponseTimeout(timeout)
+      .setConnectionRequestTimeout(timeout)
+      .build();
+    ConnectionConfig connectionConfig = ConnectionConfig.custom()
+      .setConnectTimeout(timeout)
+      .setSocketTimeout(timeout)
       .build();
     return HttpClients.custom()
+      .setConnectionManager(PoolingHttpClientConnectionManagerBuilder.create()
+        .setDefaultConnectionConfig(connectionConfig)
+        .build())
       .setDefaultRequestConfig(requestConfig)
       .build();
   }

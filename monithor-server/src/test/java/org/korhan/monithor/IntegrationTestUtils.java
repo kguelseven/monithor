@@ -3,12 +3,9 @@ package org.korhan.monithor;
 import org.korhan.monithor.data.model.Job;
 import org.korhan.monithor.data.model.TagResult;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.web.client.TestRestTemplate;
 import org.springframework.core.ParameterizedTypeReference;
-import org.springframework.http.HttpMethod;
-import org.springframework.web.util.UriComponentsBuilder;
+import org.springframework.test.web.servlet.client.RestTestClient;
 
-import java.net.URI;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -20,18 +17,21 @@ public class IntegrationTestUtils {
   final static String CHECK_URL = "http://localhost:8888/check/";
 
   @Autowired
-  private TestRestTemplate restTemplate;
+  private RestTestClient client;
+
+  private static final ParameterizedTypeReference<List<Job>> JOB_LIST = new ParameterizedTypeReference<>() {
+  };
 
   Job createDisabledJobWithTags(String name, boolean result, String... tags) {
     Job job = newJob(name, result, tags);
     job.setDisabled(true);
-    return restTemplate.postForObject(JOBS_URL, job, Job.class);
+    return post(JOBS_URL, job);
   }
 
 
   Job createJobWithTags(String name, boolean result, String... tags) {
     Job job = newJob(name, result, tags);
-    return restTemplate.postForObject(JOBS_URL, job, Job.class);
+    return post(JOBS_URL, job);
   }
 
   Job newJob(String name, boolean result, String... tags) {
@@ -54,49 +54,50 @@ public class IntegrationTestUtils {
   }
 
   List<Job> queryTagOrName(String queryString) {
-    UriComponentsBuilder builder = UriComponentsBuilder.fromHttpUrl(JOBS_URL)
-                                                       .queryParam("queryString", queryString);
-    URI uri = builder.build().encode().toUri();
-    return restTemplate.exchange(uri, HttpMethod.GET, null,
-        new ParameterizedTypeReference<List<Job>>() {
-        }).getBody();
+    return client.get().uri(JOBS_URL + "?queryString={q}", queryString)
+                 .exchange().expectBody(JOB_LIST).returnResult().getResponseBody();
   }
 
   List<Job> getByTag(String tag) {
-    return restTemplate.exchange(JOBS_URL + "tag/{tag}", HttpMethod.GET, null,
-        new ParameterizedTypeReference<List<Job>>() {
-        }, tag).getBody();
+    return client.get().uri(JOBS_URL + "tag/{tag}", tag)
+                 .exchange().expectBody(JOB_LIST).returnResult().getResponseBody();
   }
 
   List<Job> getByName(String name) {
-    return restTemplate.exchange(JOBS_URL + "name/{name}", HttpMethod.GET, null,
-        new ParameterizedTypeReference<List<Job>>() {
-        }, name).getBody();
+    return client.get().uri(JOBS_URL + "name/{name}", name)
+                 .exchange().expectBody(JOB_LIST).returnResult().getResponseBody();
   }
 
   List<String> getTags() {
-    return restTemplate.exchange(TAGS_URL, HttpMethod.GET, null,
-        new ParameterizedTypeReference<List<String>>() {
-        }).getBody();
+    return client.get().uri(TAGS_URL)
+                 .exchange().expectBody(new ParameterizedTypeReference<List<String>>() {
+                 }).returnResult().getResponseBody();
   }
 
   TagResult getTagStatus(String tag) {
-    return restTemplate.getForObject(TAGS_URL + "status/{tag}", TagResult.class, tag);
+    return client.get().uri(TAGS_URL + "status/{tag}", tag)
+                 .exchange().expectBody(TagResult.class).returnResult().getResponseBody();
   }
 
   Job check(Job job) {
-    return restTemplate.postForObject(CHECK_URL, job, Job.class);
+    return post(CHECK_URL, job);
   }
 
   void delete(Job job) {
-    restTemplate.delete(JOBS_URL + "{id}", job.getId());
+    client.delete().uri(JOBS_URL + "{id}", job.getId()).exchange().expectStatus().isOk();
   }
 
   void update(Job job) {
-    restTemplate.put(JOBS_URL + "{id}", job, job.getId());
+    client.put().uri(JOBS_URL + "{id}", job.getId()).body(job).exchange().expectStatus().isOk();
   }
 
   Job load(Long id) {
-    return restTemplate.getForObject(JOBS_URL + "{id}", Job.class, id);
+    return client.get().uri(JOBS_URL + "{id}", id)
+                 .exchange().expectBody(Job.class).returnResult().getResponseBody();
+  }
+
+  private Job post(String url, Job job) {
+    return client.post().uri(url).body(job)
+                 .exchange().expectBody(Job.class).returnResult().getResponseBody();
   }
 }
