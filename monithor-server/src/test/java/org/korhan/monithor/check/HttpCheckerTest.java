@@ -31,11 +31,6 @@ public class HttpCheckerTest {
 
   @Mock
   private HttpClient client;
-  @Mock
-  private HttpEntity httpEntity;
-  @Mock
-  private HttpResponse httpResponse;
-
 
   @BeforeEach
   public void setup() throws IOException {
@@ -86,7 +81,7 @@ public class HttpCheckerTest {
 
   @Test
   public void testCheckIOException() throws IOException {
-    when(client.execute(any(HttpGet.class))).thenThrow(new IOException("boom"));
+    when(client.execute(any(HttpGet.class), any(HttpClientResponseHandler.class))).thenThrow(new IOException("boom"));
     JobResult result = testee.check(newJob("foo"));
     assertThat(result.isSuccess()).isFalse();
     assertThat(result.getError()).contains("boom");
@@ -95,7 +90,7 @@ public class HttpCheckerTest {
   @Test
   public void testCheckDeploymentWrong() throws IOException {
     String now = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss").format(LocalDateTime.now());
-    when(httpEntity.getContent()).thenReturn(new ByteArrayInputStream(("1701.0.13-SNAPSHOT " + now + " foo").getBytes(StandardCharsets.UTF_8)));
+    setupMockResponse("1701.0.13-SNAPSHOT " + now + " foo");
     JobResult result = testee.check(newJobCheckDeployment("foo"));
     assertThat(result.isSuccess()).isTrue();
     assertThat(result.getBuildTimestamp()).isEqualTo(now);
@@ -105,7 +100,7 @@ public class HttpCheckerTest {
 
   @Test
   public void testCheckDeploymentWrongBuildTimestamp() throws IOException {
-    when(httpEntity.getContent()).thenReturn(new ByteArrayInputStream("1701.0.13-SNAPSHOT 2017-01-06 00:37:45 foo".getBytes(StandardCharsets.UTF_8)));
+    setupMockResponse("1701.0.13-SNAPSHOT 2017-01-06 00:37:45 foo");
     JobResult result = testee.check(newJobCheckDeployment("foo"));
     assertThat(result.isSuccess()).isFalse();
     assertThat(result.getBuildTimestamp()).isEqualTo("2017-01-06 00:37:45");
@@ -115,7 +110,7 @@ public class HttpCheckerTest {
 
   @Test
   public void testCheckDeploymentMissingVersion() throws IOException {
-    when(httpEntity.getContent()).thenReturn(new ByteArrayInputStream("2017-01-06 00:37:45 foo".getBytes(StandardCharsets.UTF_8)));
+    setupMockResponse("2017-01-06 00:37:45 foo");
     JobResult result = testee.check(newJobCheckDeployment("foo"));
     assertThat(result.isSuccess()).isFalse();
     assertThat(result.getVersion()).isNull();
@@ -125,12 +120,16 @@ public class HttpCheckerTest {
 
   @Test
   public void testCheckDeploymentMissingBuildtimestamp() throws IOException {
-    when(httpEntity.getContent()).thenReturn(new ByteArrayInputStream("1701.0.13 foo".getBytes(StandardCharsets.UTF_8)));
+    setupMockResponse("1701.0.13 foo");
     JobResult result = testee.check(newJobCheckDeployment("foo"));
     assertThat(result.isSuccess()).isFalse();
     assertThat(result.getBuildTimestamp()).isNull();
     assertThat(result.getVersion()).isEqualTo("1701.0.13");
     assertThat(result.getError()).isEqualTo("deployment version check failed");
+  }
+
+  private void setupMockResponse(String content) throws IOException {
+    when(client.execute(any(HttpGet.class), any(HttpClientResponseHandler.class))).thenReturn(content);
   }
 
   private Job newJob(String successMatch) {

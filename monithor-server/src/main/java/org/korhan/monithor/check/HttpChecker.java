@@ -31,8 +31,7 @@ public class HttpChecker implements Checker {
     long startMs = System.currentTimeMillis();
     String version = null, buildTimestamp = null, error = null;
     try {
-      HttpResponse response = httpCall(job);
-      String text = readText(response);
+      String text = httpCall(job);
       version = extractor.extractVersion(job.getVersionMatch(), text);
       buildTimestamp = extractor.extractBuildTimestamp(job.getBuildTimestampMatch(), text);
       if (!containsMatch(job, text)) {
@@ -72,13 +71,11 @@ public class HttpChecker implements Checker {
     return false;
   }
 
-  private String readText(HttpResponse response) throws IOException {
-    String text = EntityUtils.toString(response.getEntity(), "UTF-8");
-    return text.replaceAll("\\r\\n|\\r|\\n", " ");
-  }
-
-  private HttpResponse httpCall(Job job) throws IOException {
-    return client.execute(new HttpGet(job.getUrl()));
+  private String httpCall(Job job) throws IOException {
+    return client.execute(new HttpGet(job.getUrl()), response -> {
+      String text = EntityUtils.toString(response.getEntity(), "UTF-8");
+      return text.replaceAll("\\r\\n|\\r|\\n", " ");
+    });
   }
 
   private String getError(Exception ex) {

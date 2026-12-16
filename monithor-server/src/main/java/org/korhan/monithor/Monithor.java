@@ -40,9 +40,9 @@ public class Monithor {
   @Bean
   public HttpClient httpClient() {
     RequestConfig requestConfig = RequestConfig.custom()
-      .setSocketTimeout(CONNECTION_TIMEOUT)
-      .setConnectTimeout(CONNECTION_TIMEOUT)
-      .setConnectionRequestTimeout(CONNECTION_TIMEOUT)
+      .setResponseTimeout(Timeout.ofMilliseconds(CONNECTION_TIMEOUT))
+      .setConnectTimeout(Timeout.ofMilliseconds(CONNECTION_TIMEOUT))
+      .setConnectionRequestTimeout(Timeout.ofMilliseconds(CONNECTION_TIMEOUT))
       .build();
     return HttpClients.custom()
       .setDefaultRequestConfig(requestConfig)
