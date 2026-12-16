@@ -1,8 +1,9 @@
 package org.korhan.monithor.check;
 
-import org.apache.hc.client5.http.classic.HttpClient;
-import org.apache.hc.client5.http.classic.methods.HttpGet;
-import org.apache.hc.core5.http.io.HttpClientResponseHandler;
+import org.apache.http.HttpEntity;
+import org.apache.http.HttpResponse;
+import org.apache.http.client.HttpClient;
+import org.apache.http.client.methods.HttpGet;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -19,8 +20,8 @@ import java.time.format.DateTimeFormatter;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.lenient;
 
 @ExtendWith(MockitoExtension.class)
 public class HttpCheckerTest {
@@ -34,8 +35,9 @@ public class HttpCheckerTest {
   @BeforeEach
   public void setup() throws IOException {
     this.testee = new HttpChecker(client, extractor);
-    lenient().when(client.execute(any(HttpGet.class), any(HttpClientResponseHandler.class)))
-      .thenReturn("YfooU 12 x13 ver = 1.20<br> a");
+    lenient().when(httpResponse.getEntity()).thenReturn(httpEntity);
+    lenient().when(httpEntity.getContent()).thenReturn(new ByteArrayInputStream("YfooU 12 x13 ver = 1.20<br> a".getBytes(StandardCharsets.UTF_8)));
+    lenient().when(client.execute(any(HttpGet.class))).thenReturn(httpResponse);
   }
 
   @Test

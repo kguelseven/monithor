@@ -1,90 +1,104 @@
-# CLAUDE.md
+# Monithor
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+## Purpose
 
-## Project Overview
+Monithor is a basic HTTP health checking tool built as a learning project. It periodically makes HTTP requests to configured URLs, performs pattern matching to validate responses, and extracts version information. The application provides a web-based dashboard for monitoring the health status of multiple services.
 
-MoniThor is a Spring Boot monitoring application with a Vue.js client that periodically checks HTTP endpoints and tracks their status. The backend is built with Java 24 and Spring Boot 3.5.6, using JPA for persistence with H2 database.
+**Key Features:**
+- Scheduled HTTP health checks with configurable intervals
+- Pattern matching for response validation
+- Version and build timestamp extraction
+- Tag-based job organization
+- Web-based management interface
+- Deployment version checking for SNAPSHOT builds
+- Concurrent job execution with configurable thread pools
 
-### Key Dependencies
-- Spring Boot: 3.5.6
-- Apache HttpClient5: 5.5.1
-- Lombok: 1.18.42
-- H2 Database: 2.3.232
-- JUnit Jupiter: 5.10.5
-- AssertJ: 3.27.3
+## Tech Stack
 
-## Build Commands
+### Backend (monithor-server)
+- **Java**: 21 (upgraded from 1.8)
+- **Spring Boot**: 3.3.3 (upgraded from 1.4.1.RELEASE)
+- **Spring Framework Components**:
+  - Spring Boot Starter Web
+  - Spring Boot Starter Data JPA
+  - Spring Scheduling (`@EnableScheduling`)
+  - Spring Async (`@EnableAsync`)
+- **Database**: SQLite Database (embedded)
+- **ORM**: Hibernate with Java 8 support
+- **Validation**: Spring Boot Starter Validation (Jakarta EE)
+- **HTTP Client**: Apache HttpComponents Client 5 (upgraded from 4.5.2)
+- **JSON Processing**: Jackson Core (jackson-annotations, jackson-databind)
+- **Utilities**: Lombok 1.18.38 (with explicit annotation processing configuration)
+- **Build Tool**: Maven 3.x
+- **Testing**:
+  - Spring Boot Starter Test (includes JUnit 5, AssertJ, Mockito)
+  - Maven Failsafe Plugin (managed by Spring Boot parent)
 
-**Build the full application (including frontend):**
-```bash
-mvn clean package
-```
+### Frontend (monithor-client)
+- **JavaScript Framework**: Vue.js 2.1.0
+- **HTTP Client**: vue-resource 1.0.3
+- **Routing**: vue-router 2.1.1
+- **Form Validation**: vee-validate 2.0.0-beta.18
+- **Data Tables**: vuetable-2 1.0.1
+- **Build Tool**: Webpack 1.13.2
+- **Development Server**: Express 4.13.3
+- **Testing**:
+  - Karma 1.3.0
+  - Mocha 3.1.0
+  - Chai 3.5.0
+  - Sinon 1.17.3
+  - PhantomJS 2.1.3
+- **Code Quality**: ESLint 3.7.1
 
-**Build Java backend only:**
-```bash
-mvn compile
-```
-
-**Run tests:**
-```bash
-mvn test
-```
-
-**Run integration tests:**
-```bash
-mvn verify
-```
-
-**Run the application:**
-```bash
-java -jar target/monithor-server-1.0.2-SNAPSHOT.jar
-```
-
-The application runs on port 8090 by default.
+### Infrastructure
+- **CI/CD**: CircleCI (circle.yml configuration)
+- **Deployment**: Executable JAR with embedded Tomcat
+- **Cross-Platform**: Maven profiles for Windows and Unix environments
 
 ## Architecture
 
-### Backend Structure
+The application follows a typical Spring Boot architecture with:
+- **JobRunner**: Scheduled service that executes health checks
+- **HttpChecker**: Component that performs HTTP requests and validates responses
+- **Job Entity**: JPA entity representing monitoring jobs
+- **REST Controllers**: API endpoints for job management
+- **SQLite Database**: Stores job configurations and results
+- **Vue.js SPA**: Frontend for job management and monitoring dashboard
 
-- **Main Application:** `org.korhan.monithor.Monithor` - Spring Boot entry point with async execution and CORS configuration
-- **Scheduled Job Runner:** `org.korhan.monithor.runner.JobRunner` - Runs on fixed delay (configurable via `runner.delay` property, default 30s), executes all due jobs in parallel using a thread pool
-- **Check System:**
-  - `Checker` interface defines job checking contract
-  - `HttpChecker` implementation performs HTTP requests and extracts data
-  - `DataExtractor` extracts version/build information from responses using regex patterns
-- **Controllers:** REST endpoints in `service` package (`JobController`, `CheckController`, `TagController`)
-- **Data Model:**
-  - `Job` entity stores monitoring jobs with URL, interval, match patterns, and last check results
-  - Jobs are marked as "due" when current time exceeds `lastTimestamp + intervalSecs`
-  - Disabled jobs are skipped by the runner
-  - Uses Lombok for getters/setters/constructors
+## Development Commands
 
-### Frontend Build Integration
-
-The Maven build automatically builds the Vue.js client via `exec-maven-plugin`:
-1. Runs `npm install` in `../monithor-client/`
-2. Runs `npm run build`
-3. Copies the built files to `target/classes/static` via `maven-resources-plugin`
-
-Frontend-only development uses webpack dev server via `npm run dev` in the client directory.
-
-## Database
-
-- H2 file-based database at `./monithor.db`
-- Schema auto-updated via `spring.jpa.hibernate.ddl-auto=update`
-- Connection timeout: 30000ms (30 seconds)
-
-## Key Configuration
-
-Properties in `src/main/resources/application.properties`:
-- `server.port=8090` - Server port
-- `runner.delay=30000` - Job runner fixed delay in milliseconds
-- `spring.datasource.url=jdbc:h2:./monithor;DB_CLOSE_ON_EXIT=FALSE` - H2 database location
-
-## Testing
-
-Tests use JUnit Jupiter 5, AssertJ, and Spring Boot Test. Run individual test classes:
+**Server:**
 ```bash
-mvn test -Dtest=HttpCheckerTest
+mvn spring-boot:run
+# Runs on port 8090
+```
+
+**Client:**
+```bash
+cd monithor-client
+npm install
+npm run dev
+# Runs on port 8080 with API proxy to 8090
+```
+
+**Build & Package:**
+```bash
+# Client build
+cd monithor-client && npm run build
+
+# Server build
+mvn clean package
+
+# Run packaged application
+java -jar monithor-server/target/monithor-server-1.0.2-SNAPSHOT.jar
+```
+
+**Testing:**
+```bash
+# Client tests
+cd monithor-client && npm test
+
+# Server tests
+mvn test
+mvn failsafe:integration-test
 ```
