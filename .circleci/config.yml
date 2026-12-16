@@ -1,0 +1,61 @@
+version: 2.1
+
+jobs:
+  build:
+    docker:
+      - image: cimg/openjdk:21.0-node
+    steps:
+      - checkout
+
+      - restore_cache:
+          keys:
+            - npm-v1-{{ checksum "monithor-client/package-lock.json" }}
+            - npm-v1-
+      - restore_cache:
+          keys:
+            - maven-v1-{{ checksum "monithor-server/pom.xml" }}
+            - maven-v1-
+
+      - run:
+          name: Client - install
+          working_directory: monithor-client
+          command: npm ci
+      - run:
+          name: Client - lint
+          working_directory: monithor-client
+          command: npm run lint
+      - run:
+          name: Client - test
+          working_directory: monithor-client
+          command: npm test
+
+      - run:
+          name: Server - build, unit and integration tests
+          working_directory: monithor-server
+          command: mvn -B verify
+
+      - save_cache:
+          key: npm-v1-{{ checksum "monithor-client/package-lock.json" }}
+          paths:
+            - ~/.npm
+      - save_cache:
+          key: maven-v1-{{ checksum "monithor-server/pom.xml" }}
+          paths:
+            - ~/.m2/repository
+
+      - run:
+          name: Collect test reports
+          when: always
+          command: |
+            mkdir -p ~/test-results/junit
+            find monithor-server/target -type f -path "*-reports/*.xml" -exec cp {} ~/test-results/junit/ \;
+      - store_test_results:
+          path: ~/test-results
+      - store_artifacts:
+          path: monithor-server/target/monithor-server-1.0.2-SNAPSHOT.jar
+          destination: monithor-server.jar
+
+workflows:
+  build:
+    jobs:
+      - build

@@ -45,7 +45,7 @@ Monithor is a basic HTTP health checking tool built as a learning project. It pe
 - **Code Quality**: ESLint (flat config) + eslint-plugin-vue
 
 ### Infrastructure
-- **CI/CD**: CircleCI (circle.yml configuration)
+- **CI/CD**: CircleCI 2.1 (.circleci/config.yml)
 - **Deployment**: Executable JAR with embedded Tomcat
 - **Cross-Platform**: Maven profiles for Windows and Unix environments
 
