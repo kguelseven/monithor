@@ -16,39 +16,33 @@ Monithor is a basic HTTP health checking tool built as a learning project. It pe
 ## Tech Stack
 
 ### Backend (monithor-server)
-- **Java**: 21 (upgraded from 1.8)
-- **Spring Boot**: 3.3.3 (upgraded from 1.4.1.RELEASE)
+- **Java**: 21
+- **Spring Boot**: 4.2.0
 - **Spring Framework Components**:
   - Spring Boot Starter Web
   - Spring Boot Starter Data JPA
   - Spring Scheduling (`@EnableScheduling`)
   - Spring Async (`@EnableAsync`)
-- **Database**: SQLite Database (embedded)
+- **Database**: H2 (embedded, file-based)
 - **ORM**: Hibernate with Java 8 support
 - **Validation**: Spring Boot Starter Validation (Jakarta EE)
-- **HTTP Client**: Apache HttpComponents Client 5 (upgraded from 4.5.2)
-- **JSON Processing**: Jackson Core (jackson-annotations, jackson-databind)
-- **Utilities**: Lombok 1.18.38 (with explicit annotation processing configuration)
+- **HTTP Client**: Apache HttpClient 5 (version managed by Spring Boot)
+- **JSON Processing**: Jackson 3 (tools.jackson.core:jackson-databind)
+- **Utilities**: Lombok (version managed by Spring Boot)
 - **Build Tool**: Maven 3.x
 - **Testing**:
-  - Spring Boot Starter Test (includes JUnit 5, AssertJ, Mockito)
+  - Spring Boot Starter WebMVC Test (JUnit, AssertJ, Mockito)
+  - RestTestClient for the integration tests
   - Maven Failsafe Plugin (managed by Spring Boot parent)
 
 ### Frontend (monithor-client)
-- **JavaScript Framework**: Vue.js 2.1.0
-- **HTTP Client**: vue-resource 1.0.3
-- **Routing**: vue-router 2.1.1
-- **Form Validation**: vee-validate 2.0.0-beta.18
-- **Data Tables**: vuetable-2 1.0.1
-- **Build Tool**: Webpack 1.13.2
-- **Development Server**: Express 4.13.3
-- **Testing**:
-  - Karma 1.3.0
-  - Mocha 3.1.0
-  - Chai 3.5.0
-  - Sinon 1.17.3
-  - PhantomJS 2.1.3
-- **Code Quality**: ESLint 3.7.1
+- **JavaScript Framework**: Vue 3
+- **Routing**: vue-router 5
+- **HTTP Client**: native fetch (src/api.js)
+- **Form Validation**: small hand-written checks in Job.vue
+- **Build Tool / Dev Server**: Vite (Node ^20.19 or >=22.12)
+- **Testing**: Vitest + jsdom
+- **Code Quality**: ESLint (flat config) + eslint-plugin-vue
 
 ### Infrastructure
 - **CI/CD**: CircleCI (circle.yml configuration)
@@ -62,7 +56,7 @@ The application follows a typical Spring Boot architecture with:
 - **HttpChecker**: Component that performs HTTP requests and validates responses
 - **Job Entity**: JPA entity representing monitoring jobs
 - **REST Controllers**: API endpoints for job management
-- **SQLite Database**: Stores job configurations and results
+- **H2 Database**: Stores job configurations and results
 - **Vue.js SPA**: Frontend for job management and monitoring dashboard
 
 ## Development Commands

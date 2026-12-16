@@ -1,26 +1,17 @@
 <template>
   <div id="app">
-    <navigation :bus="bus"></navigation>
-    <router-view :bus="bus"></router-view>
+    <navigation />
+    <router-view />
   </div>
 </template>
 
 <script>
-  import Vue from 'vue'
-  import Navigation from './Navigation'
+import Navigation from './Navigation.vue'
 
-  export default {
-    name: 'app',
-    data () {
-      return {
-        bus: new Vue()
-      }
-    },
-    components: {
-      Navigation
-    }
+export default {
+  name: 'App',
+  components: {
+    Navigation
   }
+}
 </script>
-
-<style scoped>
-</style>
